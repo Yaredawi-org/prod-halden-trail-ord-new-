@@ -2,12 +2,12 @@
   "product_id": "prod-halden-trail-ord-new-",
   "version": "v1",
   "language": "python",
-  "rationale": "Implements refund, loan, and hardware request automation per client policy with stdio JSON-RPC interface.",
+  "rationale": "Implements refund, hardware request and loan overdue automation per the supplied policy using a simple stdio JSON-RPC protocol.",
   "build_command": null,
   "run_command": [
-    "python",
+    "python3",
     "-u",
-    "bot.py"
+    "main.py"
   ],
   "test_language": "pytest (python)",
   "test_command": [
