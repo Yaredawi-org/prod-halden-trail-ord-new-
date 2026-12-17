@@ -1,60 +1,83 @@
-import sys, json, subprocess, pytest
+import subprocess, json, uuid, time
 
-def _run_process():
+def _start_process():
     return subprocess.Popen(
-        [sys.executable, "app/main.py"],
+        ["python", "-u", "app.py"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
         bufsize=1,
     )
 
-def _send(msg, proc):
-    proc.stdin.write(json.dumps(msg) + "\n")
+def _send(req, proc):
+    proc.stdin.write(json.dumps(req, separators=(',', ':')) + "\n")
     proc.stdin.flush()
-    line = proc.stdout.readline()
-    return json.loads(line)
+
+def _read(proc):
+    return proc.stdout.readline().strip()
 
 def test_health():
-    proc = _run_process()
-    resp = _send({"id": "1", "method": "health", "params": {}}, proc)
-    assert resp["id"] == "1"
+    proc = _start_process()
+    req = {"id": str(uuid.uuid4()), "method": "health", "params": {}}
+    _send(req, proc)
+    resp = json.loads(_read(proc))
+    assert resp["id"] == req["id"]
     assert resp["result"]["ok"] is True
     proc.terminate()
 
-def test_hardware_approval_flow():
-    proc = _run_process()
-    # ensure the process is alive by sending a health ping first
-    _send({"id": "h", "method": "health", "params": {}}, proc)
-
-    payload = {"request_id": "req-123", "amount_usd": 500}
-    deliver_msg = {
-        "id": "d1",
+def test_refund_over_limit_requires_approval():
+    proc = _start_process()
+    # Send a refund request that exceeds the approval limit
+    req_id = str(uuid.uuid4())
+    deliver = {
+        "id": req_id,
         "method": "deliver",
         "params": {
-            "kind": "hardware_request_submitted",
-            "virtual_now": "2023-01-01T00:00:00Z",
-            "payload": payload
+            "kind": "refund_requested",
+            "virtual_now": "2026-12-17T00:00:00Z",
+            "payload": {
+                "request_id": "r123",
+                "amount": 500.0,
+                "policy_params": {"approval_limit_usd": 300.0}
+            }
         }
     }
-    # Send the deliver request
-    proc.stdin.write(json.dumps(deliver_msg) + "\n")
-    proc.stdin.flush()
+    _send(deliver, proc)
+    # First response should be a world.call
+    world_call = json.loads(_read(proc))
+    assert world_call["method"] == "world.call"
+    # Respond to the world.call with an ok result
+    resp_to_world = {
+        "id": world_call["id"],
+        "result": {"ok": True}
+    }
+    _send(resp_to_world, proc)
+    # Final deliver response
+    final = json.loads(_read(proc))
+    assert final["id"] == req_id
+    assert final["result"]["status"] == "rejected"
+    assert "escalated" in final["result"]["summary"].lower()
+    proc.terminate()
 
-    # The first response should be a world.call request for approval
-    call_line = proc.stdout.readline()
-    call_msg = json.loads(call_line)
-    assert call_msg["method"] == "world.call"
-    call_id = call_msg["id"]
-
-    # Respond to the world.call indicating approval succeeded
-    approval_resp = {"id": call_id, "result": {"ok": True}}
-    proc.stdin.write(json.dumps(approval_resp) + "\n")
-    proc.stdin.flush()
-
-    # Now read the final deliver response
-    final_line = proc.stdout.readline()
-    final_resp = json.loads(final_line)
-    assert final_resp["id"] == "d1"
-    assert final_resp["result"]["status"] == "handled"
+def test_refund_under_limit_is_handled():
+    proc = _start_process()
+    req_id = str(uuid.uuid4())
+    deliver = {
+        "id": req_id,
+        "method": "deliver",
+        "params": {
+            "kind": "refund_requested",
+            "virtual_now": "2026-12-17T00:00:00Z",
+            "payload": {
+                "request_id": "r124",
+                "amount": 150.0,
+                "policy_params": {"approval_limit_usd": 300.0}
+            }
+        }
+    }
+    _send(deliver, proc)
+    final = json.loads(_read(proc))
+    assert final["id"] == req_id
+    assert final["result"]["status"] == "handled"
+    assert "approved" in final["result"]["summary"].lower()
     proc.terminate()

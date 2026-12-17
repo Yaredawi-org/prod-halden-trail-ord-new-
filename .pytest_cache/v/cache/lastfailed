@@ -1,0 +1,4 @@
+{
+  "tests/test_bot.py": true,
+  "tests/test_engine.py": true
+}

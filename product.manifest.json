@@ -2,14 +2,14 @@
   "product_id": "prod-halden-trail-ord-new-",
   "version": "v1",
   "language": "python",
-  "rationale": "Python enables rapid development of the policy engine, easy JSON handling for the stdio_jsonrpc_v1 protocol, and straightforward subprocess testing with pytest. The implementation follows the specification, handling health checks, deliver events, and optional world.call interactions while respecting idempotency and policy parameters.",
+  "rationale": "Python offers rapid development, a mature ecosystem for webhooks, scheduling (e.g., APScheduler), and rule\u2011engine libraries. Its dynamic nature makes it easy to load policy definitions from external sources (JSON/YAML) without redeploying, which matches the requirement to adapt to weekly policy changes. The existing services (helpdesk, teamchat, asset management) already expose HTTP/JSON APIs that Python can consume and orchestrate cleanly.",
   "build_command": null,
   "run_command": [
-    "python",
+    "/usr/bin/python3",
     "-u",
-    "main.py"
+    "app.py"
   ],
-  "test_language": "python",
+  "test_language": "pytest",
   "test_command": [
     "pytest",
     "-q"

@@ -1,0 +1,9 @@
+[
+  "test_bot.py::test_hardware_request_requires_approval",
+  "test_bot.py::test_non_hardware_deliver_no_world_call",
+  "test_engine.py::test_deliver_auto_approved",
+  "test_engine.py::test_deliver_requires_approval",
+  "test_engine.py::test_health",
+  "tests/test_app.py::test_hardware_approval_flow",
+  "tests/test_app.py::test_health"
+]

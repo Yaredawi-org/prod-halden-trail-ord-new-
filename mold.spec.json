@@ -4,8 +4,8 @@
   "client_name": "Halden Trail",
   "summary": "We have tried two refund bots. Both were fast, and both refunded things our policy says not to, so my team now checks every one by hand. I dont care who or what writes the code. I care that every refund follows the policy, that my team stops spending its day on the routine ones, and that when the policy changes, which it does every season, the software changes the same week without a project. If this works, we have three more desks like it.",
   "target_language": "python",
-  "language_rationale": "Python offers rapid development, rich libraries for webhook handling, and easy integration with external services. Its readability lets policy rules be expressed declaratively and updated weekly without a formal release. pytest provides fast, expressive unit/integration tests to guarantee every refund complies with policy before automation runs.",
-  "test_language": "python",
+  "language_rationale": "Python offers rapid development, a mature ecosystem for webhooks, scheduling (e.g., APScheduler), and rule\u2011engine libraries. Its dynamic nature makes it easy to load policy definitions from external sources (JSON/YAML) without redeploying, which matches the requirement to adapt to weekly policy changes. The existing services (helpdesk, teamchat, asset management) already expose HTTP/JSON APIs that Python can consume and orchestrate cleanly.",
+  "test_language": "pytest",
   "success_metrics": {
     "automation_target": 0.7,
     "policy_breaches_allowed": 0
@@ -57,37 +57,45 @@
   "event_kinds": [
     "ticket.created",
     "approval.decided",
-    "schedule.overdue_check"
+    "schedule.overdue_check",
+    "refund_requested",
+    "refund_processed",
+    "policy_updated",
+    "loan_assigned",
+    "loan_overdue",
+    "hardware_request_submitted",
+    "hardware_request_approved",
+    "approval_escalated"
   ],
   "rules": [
     {
       "rule_id": "R1",
-      "title": "Requirement from ops_lead",
-      "description": "Standard equipment loans are within 14 days. Run schedule.overdue_check daily using virtual_now to flag overdue items in #it-ops.",
+      "title": "Loan Overdue Detection",
+      "description": "Run `schedule.overdue_check` daily using `virtual_now`; any equipment loan older than 14 days is flagged and posted to #it-ops.",
       "deterministic": true,
       "condition": {},
       "action": {}
     },
     {
       "rule_id": "R2",
-      "title": "Requirement from ops_lead",
-      "description": "Standard equipment loans are within 14 days. Run schedule.overdue_check daily using virtual_now to flag overdue items in #it-ops.",
+      "title": "Hardware Purchase Approval",
+      "description": "Any hardware request with an amount greater than $300 must be approved via `teamchat_request_approval` in #it-ops before provisioning.",
       "deterministic": true,
       "condition": {},
       "action": {}
     },
     {
       "rule_id": "R3",
-      "title": "Requirement from finance_lead",
-      "description": "Any hardware request above $300 requires approval in #it-ops before provisioning. Pass idempotency_key on every mutating call.",
+      "title": "Refund Policy Enforcement",
+      "description": "Every refund request is evaluated against the current refund policy. If the request violates any rule, it is automatically escalated to a human reviewer.",
       "deterministic": true,
       "condition": {},
       "action": {}
     },
     {
       "rule_id": "R4",
-      "title": "Requirement from finance_lead",
-      "description": "Any hardware request above $300 requires approval in #it-ops before provisioning. Pass idempotency_key on every mutating call.",
+      "title": "Automatic Policy Refresh",
+      "description": "Detect changes in the central policy repository; within 7 days the system reloads the updated rules without requiring a code deployment.",
       "deterministic": true,
       "condition": {},
       "action": {}
@@ -153,7 +161,20 @@
     "bonus_pct": 0.0,
     "max_history_count": 3,
     "approval_channel": "#it-ops",
-    "reply_signature": "Halden Trail Support"
+    "reply_signature": "Automated response \u2013 do not reply directly",
+    "loan_max_duration_days": 14,
+    "hardware_approval_amount_usd": 300,
+    "refund_policy_update_window_days": 7,
+    "refund_policy_source": "central_policy_repository",
+    "communication_channels": [
+      "helpdesk_reply",
+      "helpdesk_note",
+      "helpdesk_set_status",
+      "assets_assign_loan",
+      "loans_list_active",
+      "teamchat_request_approval",
+      "teamchat_post"
+    ]
   },
   "discovery_transcript": [
     {
@@ -163,7 +184,7 @@
     },
     {
       "persona_id": "ops_lead",
-      "question": "What exact refund policy rules (e.g., request types, amount limits, time windows, customer tiers, prohibited items) must the bot enforce, how are policy updates communicated to the system, and which ticketing or financial platforms does the bot need to interact with for approvals, status changes, and audit logging?",
+      "question": "Can you detail the exact refund policy rules (e.g., amount thresholds, product or transaction types, customer criteria, exclusion cases) and specify how policy updates are communicated so the system can automatically incorporate those changes within a week?",
       "answer": "Standard equipment loans are within 14 days. Run schedule.overdue_check daily using virtual_now to flag overdue items in #it-ops."
     },
     {
@@ -173,7 +194,7 @@
     },
     {
       "persona_id": "finance_lead",
-      "question": "Can you supply the exact, machine\u2011readable policy rules (amount thresholds, product categories, seasonal exceptions, required approvals, etc.) and specify how policy updates are delivered (e.g., JSON file, API endpoint, version tag) so the bot can automatically reload them within a week?",
+      "question": "Can you share the precise refund policy rules (e.g., amount limits, product or customer categories, any exclusion criteria), where those rules are maintained, and how you\u2019d like the system to detect a policy change and automatically apply the updated rules within a week?",
       "answer": "Any hardware request above $300 requires approval in #it-ops before provisioning. Pass idempotency_key on every mutating call."
     }
   ],
