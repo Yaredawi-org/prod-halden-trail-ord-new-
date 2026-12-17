@@ -2,25 +2,17 @@
   "product_id": "prod-halden-trail-ord-new-",
   "version": "v1",
   "language": "python",
-  "rationale": "Python provides a rich ecosystem for building web\u2011hooks, REST integrations and scheduled jobs (e.g., APScheduler, FastAPI, Flask). It is concise, has first\u2011class support for JSON, and can be redeployed instantly when policy files change, matching the requirement for weekly policy updates without a new project. Its testing frameworks (pytest) and type\u2011hinting also make deterministic rule enforcement easy to verify.",
-  "build_command": [
-    "/usr/bin/python3",
-    "-m",
-    "py_compile",
-    "src/app.py"
-  ],
+  "rationale": "Implements refund, loan, and hardware request automation per client policy with stdio JSON-RPC interface.",
+  "build_command": null,
   "run_command": [
-    "/usr/bin/python3",
-    "src/app.py"
+    "python",
+    "-u",
+    "bot.py"
   ],
-  "test_language": "python",
+  "test_language": "pytest (python)",
   "test_command": [
-    "/usr/bin/python3",
-    "-m",
-    "unittest",
-    "discover",
-    "-s",
-    "tests"
+    "pytest",
+    "-q"
   ],
   "protocol": "stdio_jsonrpc_v1"
 }
