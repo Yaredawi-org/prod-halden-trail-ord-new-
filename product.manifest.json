@@ -7,7 +7,7 @@
   "run_command": [
     "/usr/bin/python3",
     "-u",
-    "app.py"
+    "main.py"
   ],
   "test_language": "pytest",
   "test_command": [

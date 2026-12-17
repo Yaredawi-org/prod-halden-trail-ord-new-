@@ -5,5 +5,7 @@
   "test_engine.py::test_deliver_requires_approval",
   "test_engine.py::test_health",
   "tests/test_app.py::test_hardware_approval_flow",
-  "tests/test_app.py::test_health"
+  "tests/test_app.py::test_health",
+  "tests/test_app.py::test_refund_over_limit_requires_approval",
+  "tests/test_app.py::test_refund_under_limit_is_handled"
 ]
