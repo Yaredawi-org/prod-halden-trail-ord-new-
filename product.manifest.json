@@ -2,13 +2,17 @@
   "product_id": "prod-halden-trail-ord-new-",
   "version": "v1",
   "language": "python",
-  "rationale": "Python offers rapid development, excellent HTTP/REST client libraries, strong scheduling support, and mature SDKs for the listed services. Its dynamic typing and rich ecosystem make it ideal for a policy\u2011driven bot that must be updated weekly without a formal release cycle.",
+  "rationale": "Python offers rapid development, excellent HTTP/REST client libraries, strong scheduling support (e.g., APScheduler), and mature SDKs for the listed services (helpdesk, assets, teamchat). Its dynamic typing and rich ecosystem make it ideal for a policy\u2011driven bot that must be updated weekly without a formal release cycle.",
   "build_command": null,
   "run_command": [
     "python",
-    "app/main.py"
+    "-u",
+    "main.py"
   ],
   "test_language": "pytest",
-  "test_command": null,
+  "test_command": [
+    "pytest",
+    "-q"
+  ],
   "protocol": "stdio_jsonrpc_v1"
 }

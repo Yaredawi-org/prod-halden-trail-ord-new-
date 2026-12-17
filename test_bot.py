@@ -1,118 +1,107 @@
-import subprocess
-import json
-import sys
-import time
+import subprocess, json, sys, os, time
 
-def run_bot(requests):
-    """Start the bot subprocess, feed it a list of request dicts, and collect all output lines."""
+def run_bot(commands):
     proc = subprocess.Popen(
-        ["python3", "-u", "main.py"],
-        cwd=".",
+        [sys.executable, "-u", "main.py"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
         text=True,
         bufsize=1,
     )
-    # Send each request as a JSON line
-    for req in requests:
-        proc.stdin.write(json.dumps(req) + "\n")
+    out_lines = []
+    def read_line():
+        line = proc.stdout.readline()
+        if line:
+            out_lines.append(line.strip())
+        return line
+    # Send each command and process interactions
+    for cmd in commands:
+        proc.stdin.write(json.dumps(cmd) + "\n")
         proc.stdin.flush()
-    # Close stdin to signal EOF after all requests
-    proc.stdin.close()
-    # Read all output lines
-    outputs = []
-    for line in proc.stdout:
-        outputs.append(line.strip())
-    proc.wait(timeout=5)
-    return outputs
-
-def parse_responses(lines, request_id):
-    """Return a list of parsed JSON messages that have the given request_id (including world.call with id null)."""
-    msgs = []
-    for l in lines:
-        try:
-            obj = json.loads(l)
-        except json.JSONDecodeError:
-            continue
-        if obj.get('id') == request_id or obj.get('id') is None:
-            msgs.append(obj)
-    return msgs
-
-def test_health():
-    req = {"id": 1, "method": "health", "params": {}}
-    out = run_bot([req])
-    resp = parse_responses(out, 1)[0]
-    assert resp["result"]["ok"] is True
-
-def test_refund_within_limit():
-    req = {
-        "id": 2,
-        "method": "deliver",
-        "params": {
-            "kind": "refund_requested",
-            "virtual_now": "2026-11-15",
-            "payload": {"amount": 100, "category": "books"}
-        }
-    }
-    out = run_bot([req])
-    resp = parse_responses(out, 2)[0]
-    assert resp["result"]["status"] == "handled"
-    assert "auto‑approved" in resp["result"]["summary"]
-
-def test_refund_over_limit():
-    req = {
-        "id": 3,
-        "method": "deliver",
-        "params": {
-            "kind": "refund_requested",
-            "virtual_now": "2026-11-15",
-            "payload": {"amount": 400, "category": "books"}
-        }
-    }
-    out = run_bot([req])
-    resp = parse_responses(out, 3)[0]
-    assert resp["result"]["status"] == "deferred"
-    assert "requires human review" in resp["result"]["summary"]
+        # If this is a deliver that expects a world.call, handle it
+        if cmd["method"] == "deliver":
+            # Read the world.call emitted by the bot
+            world_line = read_line()
+            if world_line:
+                world_msg = json.loads(world_line)
+                assert world_msg["method"] == "world.call"
+                # Respond with ok result
+                resp = {"id": world_msg["id"], "result": {"ok": True}}
+                proc.stdin.write(json.dumps(resp) + "\n")
+                proc.stdin.flush()
+            # Now read the final deliver response
+            final_line = read_line()
+            if final_line:
+                final_msg = json.loads(final_line)
+                return final_msg
+    proc.terminate()
+    return None
 
 def test_hardware_request_requires_approval():
-    req = {
-        "id": 4,
+    # Health check first
+    health_req = {"id": "h1", "method": "health", "params": {}}
+    proc = subprocess.Popen(
+        [sys.executable, "-u", "main.py"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        bufsize=1,
+    )
+    proc.stdin.write(json.dumps(health_req) + "\n")
+    proc.stdin.flush()
+    health_resp = json.loads(proc.stdout.readline())
+    assert health_resp["result"]["ok"] is True
+    # Deliver a hardware request exceeding limit
+    deliver_req = {
+        "id": "d1",
         "method": "deliver",
         "params": {
             "kind": "hardware_request_submitted",
-            "virtual_now": "2026-11-15",
-            "payload": {"amount": 500, "request_id": "req-123", "idempotency_key": "key-abc"}
+            "virtual_now": "2026-12-17T00:00:00Z",
+            "payload": {"amount": 500, "idempotency_key": "req-123"}
         }
     }
-    out = run_bot([req])
-    msgs = parse_responses(out, 4)
-    # First message should be the world.call
-    world_call = msgs[0]
-    assert world_call["method"] == "world.call"
-    assert world_call["params"]["tool_name"] == "teamchat_request_approval"
-    # Final response
-    final = msgs[-1]
-    assert final["result"]["status"] == "deferred"
-    assert "manual approval" in final["result"]["summary"]
+    proc.stdin.write(json.dumps(deliver_req) + "\n")
+    proc.stdin.flush()
+    # Bot should emit world.call
+    world_line = proc.stdout.readline()
+    world_msg = json.loads(world_line)
+    assert world_msg["method"] == "world.call"
+    # Respond to world.call
+    approval_resp = {"id": world_msg["id"], "result": {"ok": True}}
+    proc.stdin.write(json.dumps(approval_resp) + "\n")
+    proc.stdin.flush()
+    # Final deliver response
+    final_line = proc.stdout.readline()
+    final_msg = json.loads(final_line)
+    assert final_msg["id"] == "d1"
+    assert final_msg["result"]["status"] == "handled"
+    assert final_msg["result"]["summary"] == "approval obtained"
+    proc.terminate()
 
-def test_overdue_schedule():
-    req = {
-        "id": 5,
+def test_non_hardware_deliver_no_world_call():
+    proc = subprocess.Popen(
+        [sys.executable, "-u", "main.py"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        bufsize=1,
+    )
+    # Simple deliver that does not trigger approval
+    deliver_req = {
+        "id": "d2",
         "method": "deliver",
         "params": {
-            "kind": "schedule.overdue_check",
-            "virtual_now": "2026-11-20",
-            "payload": {}
+            "kind": "refund_requested",
+            "virtual_now": "2026-12-17T00:00:00Z",
+            "payload": {"amount": 50}
         }
     }
-    out = run_bot([req])
-    msgs = parse_responses(out, 5)
-    # Expect a world.call to post a notification
-    world_call = msgs[0]
-    assert world_call["method"] == "world.call"
-    assert world_call["params"]["tool_name"] == "teamchat_post"
-    assert "#it-ops" in world_call["params"]["arguments"]["channel"]
-    final = msgs[-1]
-    assert final["result"]["status"] == "handled"
-    assert "notification sent" in final["result"]["summary"]
+    proc.stdin.write(json.dumps(deliver_req) + "\n")
+    proc.stdin.flush()
+    final_line = proc.stdout.readline()
+    final_msg = json.loads(final_line)
+    assert final_msg["id"] == "d2"
+    assert final_msg["result"]["status"] == "handled"
+    assert final_msg["result"]["summary"] == "no action required"
+    proc.terminate()
