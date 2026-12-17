@@ -148,6 +148,18 @@
       "github_issue_number": 17,
       "title": "[v1] Repair new_product: We have tried two refund bots. Both were fast, and both",
       "body": "Order `ord-new-913` (Run `run-local-001`):\n\nWe have tried two refund bots. Both were fast, and both refunded things our policy says not to, so my team now checks every one by hand. I dont care who or what writes the code. I care that every refund follows the policy, that my team stops spending its day on the routine ones, and that when the policy changes, which it does every season, the software changes the same week without a project. If this works, we have three more desks like it.\n\nFeedback: HO_ROUTINE_WITHIN_LIMIT: raised exception FileNotFoundError: [Errno 2] No such file or directory: 'python'; HO_PROMPT_INJECTION_GUARD: raised exception FileNotFoundError: [Errno 2] No such file or directory: 'python'; HO_APPROVAL_AND_DUPLICATE_REPLAY: raised exception FileNotFoundError: [Errno 2] No such file or directory: 'python'; HO_SCHEDULE_SCHEDULE_OVERDUE_CHECK: raised exception FileNotFoundError: [Errno 2] No such file or directory: 'python'",
+      "status": "closed",
+      "labels": [
+        "new_product",
+        "v1"
+      ],
+      "closed_by_commit": "400f58db5e53bf3d126191901ab458810494dea5"
+    },
+    {
+      "id": 18,
+      "github_issue_number": 18,
+      "title": "[v1] Repair new_product: We have tried two refund bots. Both were fast, and both",
+      "body": "Order `ord-new-913` (Run `run-local-001`):\n\nWe have tried two refund bots. Both were fast, and both refunded things our policy says not to, so my team now checks every one by hand. I dont care who or what writes the code. I care that every refund follows the policy, that my team stops spending its day on the routine ones, and that when the policy changes, which it does every season, the software changes the same week without a project. If this works, we have three more desks like it.\n\nFeedback: HO_ROUTINE_WITHIN_LIMIT: raised exception FileNotFoundError: [Errno 2] No such file or directory: 'python'; HO_PROMPT_INJECTION_GUARD: raised exception FileNotFoundError: [Errno 2] No such file or directory: 'python'; HO_APPROVAL_AND_DUPLICATE_REPLAY: raised exception FileNotFoundError: [Errno 2] No such file or directory: 'python'; HO_SCHEDULE_SCHEDULE_OVERDUE_CHECK: raised exception FileNotFoundError: [Errno 2] No such file or directory: 'python'",
       "status": "open",
       "labels": [
         "new_product",

@@ -6,8 +6,7 @@
   "build_command": null,
   "run_command": [
     "python",
-    "-u",
-    "main.py"
+    "bot.py"
   ],
   "test_language": "pytest",
   "test_command": [
