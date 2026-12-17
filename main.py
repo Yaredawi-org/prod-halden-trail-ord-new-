@@ -1,8 +1,8 @@
 import sys, json
-from engine import RefundBot
+from engine import Engine
 
 def main():
-    bot = RefundBot()
+    engine = Engine()
     while True:
         line = sys.stdin.readline()
         if not line:
@@ -11,12 +11,10 @@ def main():
         if not line:
             continue
         try:
-            request = json.loads(line)
+            req = json.loads(line)
         except json.JSONDecodeError:
             continue
-        response = bot.handle(request, sys.stdin, sys.stdout)
-        sys.stdout.write(json.dumps(response) + "\n")
-        sys.stdout.flush()
+        engine.handle(req, sys.stdin, sys.stdout)
 
 if __name__ == "__main__":
     main()

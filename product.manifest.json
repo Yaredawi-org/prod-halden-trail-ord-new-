@@ -2,7 +2,7 @@
   "product_id": "prod-halden-trail-ord-new-",
   "version": "v1",
   "language": "python",
-  "rationale": "Python offers rapid development, rich libraries for webhook handling, and easy integration with external services. Its readability lets policy rules be expressed declaratively and updated weekly without a formal release. pytest provides fast, expressive unit/integration tests to guarantee every refund complies with policy before automation runs.",
+  "rationale": "Python enables rapid development of the policy engine, easy JSON handling for the stdio_jsonrpc_v1 protocol, and straightforward subprocess testing with pytest. The implementation follows the specification, handling health checks, deliver events, and optional world.call interactions while respecting idempotency and policy parameters.",
   "build_command": null,
   "run_command": [
     "python",

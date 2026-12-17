@@ -1,0 +1,7 @@
+[project]
+name = "halden_trail_bot"
+version = "0.1.0"
+dependencies = []
+
+[tool.pytest.ini_options]
+minversion = "6.0"
